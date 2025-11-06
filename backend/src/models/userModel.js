@@ -15,8 +15,11 @@ export const createUser = async (name) => {
   return { id: result.insertId, name, active: true };
 };
 
-export const updateUser = async (id, newName) => {
-  await db.query("UPDATE users SET name = ? WHERE id = ?", [newName, id]);
+export const updateUserName = async (id, newName) => {
+  const [result] = await db.query("UPDATE users SET name = ? WHERE id = ?", [newName, id]);
+  if (result.affectedRows === 0) return null;
+  const [rows] = await db.query("SELECT * FROM users WHERE id = ?", [id]);
+  return rows[0];
 };
 
 export const deleteUser = async (id) => {

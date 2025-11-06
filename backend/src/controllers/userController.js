@@ -13,7 +13,6 @@ export const createUser = async (req, res) => {
   try {
     const { name } = req.body;
     const existingUser = await User.findUserByName(name);
-
     if (existingUser) {
       return res.status(200).json({ message: "Usuário já existente", user: existingUser });
     }
@@ -28,21 +27,20 @@ export const createUser = async (req, res) => {
 export const updateUser = async (req, res) => {
   try {
     const { id } = req.params;
-    const { newName } = req.body; 
-    const updatedUser = await User.updateUserName(id, newName);
-
-    res.status(200).json({
-        success: true,
-        message: "Nome atualizado com sucesso",
-        user: updatedUser
-    });
-    
-  } catch (err) {
-    if (err.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({success: false,message: "Já existe um usuário com esse nome",});
+    const { newName } = req.body;
+    const normalizedNewName = newName.trim();
+    const existingUser = await User.findUserByName(normalizedNewName);
+    if (existingUser && existingUser.id !== parseInt(id)) {
+      return res.status(409).json({ message: "Já existe um usuário com esse nome" });
     }
 
-    res.status(500).json({error: err.message });
+    const updatedUser = await User.updateUserName(id, normalizedNewName);
+    if (!updatedUser) return res.status(404).json({ message: "Usuário não encontrado" });
+    res.status(200).json({ message: "Nome atualizado com sucesso", user: updatedUser });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Erro ao atualizar usuário" });
   }
 };
 

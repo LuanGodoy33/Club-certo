@@ -98,27 +98,37 @@ const startEditing = (user) => {
   newName.value = user.name;
 };
 
-const saveEdit = () => {
-  api.put(`/users/${editingUserId.value}`, { newName: newName.value })
-    .then(res => {
-      const data = res.data;
-      showMessage(data.message);
-      const userIndex = users.value.findIndex(u => u.id === editingUserId.value);
+const saveEdit = async () => {
+  const name = newName.value.trim();
+  if (!/^[A-Za-zÀ-ÿ\s]{3,}$/.test(name)) {
+    showMessage("Digite um nome válido (mínimo 3 letras, sem números).");
+    return;
+  }
 
-      if (userIndex !== -1) users.value[userIndex].name = newName.value;
+  try {
+    const res = await api.put(`/users/${editingUserId.value}`, { newName: name });
+    const data = res.data;
+    showMessage(data.message);
+    const userIndex = users.value.findIndex(u => u.id === editingUserId.value);
 
-      if (selectedUser.value && selectedUser.value.id === editingUserId.value) {
-        selectedUser.value.name = newName.value;
-      }
-      editing.value = false;
-      editingUserId.value = null;
-      getUsers();
-    })
-    .catch(() => {
-      showMessage("Usuário já existente.");
-    });
+    if (userIndex !== -1) {
+      users.value[userIndex].name = data.user.name;
+    }
+
+    editing.value = false;
+    editingUserId.value = null;
+    newName.value = "";
+    await getUsers();
+
+  } catch (err) {
+    if (err.response?.status === 409) {
+      showMessage(err.response.data.message || "Já existe um usuário com esse nome");
+    } else {
+      showMessage("Erro ao atualizar usuário");
+      console.error(err);
+    }
+  }
 };
-
 
 const deleteUser = async (id) => {
   try {
@@ -132,7 +142,6 @@ const deleteUser = async (id) => {
     showMessage(err.response?.data?.error || err.message);
   }
 };
-
 
 onMounted(getUsers);
 </script>
